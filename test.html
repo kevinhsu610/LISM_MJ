@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试页面</title>
+    <script src="js/mockData.js"></script>
+    <script>
+        // 在加载app.js之前添加一些调试信息
+        console.log('开始加载app.js...');
+    </script>
+    <script src="js/app.js" defer></script>
+</head>
+<body>
+    <h1>测试页面</h1>
+    <p>如果没有语法错误，控制台应该不会显示"Unexpected end of input"</p>
+    <script>
+        // 页面加载完成后的回调
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('页面加载完成');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>实验室信息管理系统 (LIMS)</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="min-h-screen flex flex-col">
+        <!-- 头部导航 -->
+        <header class="bg-white shadow-md">
+            <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <h1 class="text-xl font-bold text-primary">LIMS系统</h1>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容 -->
+        <main class="flex-grow container mx-auto px-4 py-6">
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">测试页面</h2>
+                <p>这是一个简化的测试页面，用于调试JavaScript加载问题。</p>
+                <div id="status"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 引入模拟数据 -->
+    <script src="js/mockData.js"></script>
+    <!-- 引入应用主逻辑 -->
+    <script src="js/app.js"></script>
+</body>
+</html>

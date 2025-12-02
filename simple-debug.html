@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简单调试页面</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .debug-info { background: #f5f5f5; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .error { color: red; }
+        .success { color: green; }
+        .warning { color: orange; }
+    </style>
+</head>
+<body>
+    <h1>通知系统简单调试</h1>
+    
+    <div class="debug-info">
+        <h3>基础检查</h3>
+        <div id="basic-check"></div>
+    </div>
+    
+    <div class="debug-info">
+        <h3>通知数据测试</h3>
+        <div id="data-test"></div>
+    </div>
+    
+    <div class="debug-info">
+        <h3>DOM元素检查</h3>
+        <div id="dom-test"></div>
+    </div>
+
+    <script src="js/mockData.js"></script>
+    
+    <script>
+        const basicCheck = document.getElementById('basic-check');
+        const dataTest = document.getElementById('data-test');
+        const domTest = document.getElementById('dom-test');
+        
+        // 基础检查
+        if (typeof mockApi === 'undefined') {
+            basicCheck.innerHTML += '<p class="error">❌ mockApi 未定义</p>';
+        } else {
+            basicCheck.innerHTML += '<p class="success">✅ mockApi 已加载</p>';
+            
+            if (typeof mockApi.getNotifications === 'function') {
+                basicCheck.innerHTML += '<p class="success">✅ getNotifications 函数存在</p>';
+            } else {
+                basicCheck.innerHTML += '<p class="error">❌ getNotifications 函数不存在</p>';
+            }
+        }
+        
+        // 测试通知数据
+        if (typeof mockApi !== 'undefined') {
+            mockApi.getNotifications().then(function(notifications) {
+                dataTest.innerHTML += '<p class="success">✅ 通知数据加载成功: ' + notifications.length + ' 条记录</p>';
+                
+                if (notifications.length > 0) {
+                    dataTest.innerHTML += '<p>第一条通知: ' + JSON.stringify(notifications[0]) + '</p>';
+                }
+            }).catch(function(error) {
+                dataTest.innerHTML += '<p class="error">❌ 通知数据加载失败: ' + error.message + '</p>';
+            });
+        }
+        
+        // DOM元素检查（延迟执行）
+        setTimeout(function() {
+            // 创建测试元素
+            const testDiv = document.createElement('div');
+            testDiv.id = 'notifications-section';
+            testDiv.innerHTML = '<table><tbody id="notifications-tbody"></tbody></table>';
+            document.body.appendChild(testDiv);
+            
+            const tbody = document.querySelector('#notifications-tbody');
+            if (tbody) {
+                domTest.innerHTML += '<p class="success">✅ #notifications-tbody 元素存在</p>';
+                
+                // 测试渲染
+                tbody.innerHTML = '<tr><td>测试行</td></tr>';
+                if (tbody.children.length > 0) {
+                    domTest.innerHTML += '<p class="success">✅ DOM操作正常工作</p>';
+                }
+            } else {
+                domTest.innerHTML += '<p class="error">❌ #notifications-tbody 元素不存在</p>';
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

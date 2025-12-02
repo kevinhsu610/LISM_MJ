@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>质量事件仪表板 - LIMS系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@2.29.3/index.min.js"></script>
+    <link rel="stylesheet" href="css/app.css">
+    <style>
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 30px;
+            margin-bottom: 20px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 8px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #3b82f6;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 14px;
+            top: 18px;
+            width: 2px;
+            height: calc(100% + 10px);
+            background-color: #e5e7eb;
+        }
+        .timeline-item:last-child::after {
+            display: none;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        .status-pending { background-color: #fef3c7; color: #92400e; }
+        .status-investigating { background-color: #dbeafe; color: #1e40af; }
+        .status-processing { background-color: #f3e8ff; color: #7c2d12; }
+        .status-verifying { background-color: #e0e7ff; color: #3730a3; }
+        .status-closed { background-color: #d1fae5; color: #065f46; }
+        .severity-high { border-left: 4px solid #dc2626; }
+        .severity-medium { border-left: 4px solid #f59e0b; }
+        .severity-low { border-left: 4px solid #10b981; }
+        .severity-urgent { border-left: 4px solid #7c2d12; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-xl font-semibold text-gray-900">质量事件仪表板</h1>
+                    </div>
+                    <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
+                        <a href="index.html" class="text-gray-500 hover:text-gray-700 px-3 py-2 text-sm font-medium">返回主页</a>
+                        <a href="quality-events-dashboard.html" class="border-b-2 border-blue-500 text-blue-600 px-3 py-2 text-sm font-medium">仪表板</a>
+                        <a href="notification-test.html" class="text-gray-500 hover:text-gray-700 px-3 py-2 text-sm font-medium">通知测试</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="notification-bell" class="relative">
+                        <button class="p-2 text-gray-400 hover:text-gray-500">
+                            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                            </svg>
+                        </button>
+                        <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                    </div>
+                    <div class="text-sm text-gray-500">
+                        <span id="current-time"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="w-8 h-8 bg-red-100 rounded-md flex items-center justify-center">
+                            <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-500">待处理事件</p>
+                        <p id="pending-events" class="text-2xl font-semibold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="w-8 h-8 bg-yellow-100 rounded-md flex items-center justify-center">
+                            <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-500">处理中事件</p>
+                        <p id="processing-events" class="text-2xl font-semibold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="w-8 h-8 bg-green-100 rounded-md flex items-center justify-center">
+                            <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-500">本月已解决</p>
+                        <p id="resolved-this-month" class="text-2xl font-semibold text-gray-900">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white p-6 rounded-lg shadow">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <div class="w-8 h-8 bg-blue-100 rounded-md flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-500">平均处理时间</p>
+                        <p id="avg-resolution-time" class="text-2xl font-semibold text-gray-900">0天</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- 事件趋势图 -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">事件趋势</h3>
+                <div class="chart-container">
+                    <canvas id="trends-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- 状态分布图 -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">状态分布</h3>
+                <div class="chart-container">
+                    <canvas id="status-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <!-- 严重程度分布 -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">严重程度分布</h3>
+                <div class="chart-container">
+                    <canvas id="severity-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- 事件类型分布 -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">事件类型分布</h3>
+                <div class="chart-container">
+                    <canvas id="type-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近事件时间线 -->
+        <div class="bg-white rounded-lg shadow mb-8">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-medium text-gray-900">最近事件</h3>
+                    <button id="refresh-timeline" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
+                        刷新
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="recent-events-timeline" class="space-y-4">
+                    <!-- 事件时间线将在这里动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速操作 -->
+        <div class="bg-white rounded-lg shadow">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-lg font-medium text-gray-900">快速操作</h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="showCreateQualityEventModal()" class="flex items-center justify-center px-4 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        新建事件
+                    </button>
+                    <button onclick="exportQualityEventsData()" class="flex items-center justify-center px-4 py-3 bg-green-600 text-white rounded-md hover:bg-green-700">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        导出数据
+                    </button>
+                    <button onclick="showQualityEventsReport()" class="flex items-center justify-center px-4 py-3 bg-purple-600 text-white rounded-md hover:bg-purple-700">
+                        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        生成报告
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 模态框容器 -->
+    <div id="modal-container"></div>
+
+    <script src="js/mockData.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // 质量事件仪表板功能
+        class QualityEventsDashboard {
+            constructor() {
+                this.charts = {};
+                this.init();
+            }
+
+            init() {
+                this.updateTime();
+                this.loadDashboardData();
+                this.initCharts();
+                this.bindEvents();
+                
+                // 每30秒更新一次数据
+                setInterval(() => {
+                    this.loadDashboardData();
+                    this.updateCharts();
+                }, 30000);
+                
+                // 每秒更新时间
+                setInterval(() => this.updateTime(), 1000);
+            }
+
+            updateTime() {
+                const now = new Date();
+                document.getElementById('current-time').textContent = 
+                    now.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        second: '2-digit'
+                    });
+            }
+
+            async loadDashboardData() {
+                try {
+                    // 获取质量事件数据
+                    const events = await mockApi.getQualityEvents();
+                    
+                    // 更新统计卡片
+                    this.updateStatistics(events);
+                    
+                    // 更新最近事件时间线
+                    this.updateTimeline(events);
+                    
+                    // 更新通知徽章
+                    this.updateNotificationBadge(events);
+                    
+                } catch (error) {
+                    console.error('加载仪表板数据失败:', error);
+                    showNotification('加载仪表板数据失败', 'error');
+                }
+            }
+
+            updateStatistics(events) {
+                const now = new Date();
+                const thisMonth = now.getMonth();
+                const thisYear = now.getFullYear();
+                
+                // 统计各状态事件数量
+                const pendingCount = events.filter(e => e.status === 'pending').length;
+                const investigatingCount = events.filter(e => e.status === 'investigating').length;
+                const processingCount = events.filter(e => e.status === 'processing').length;
+                const verifyingCount = events.filter(e => e.status === 'verifying').length;
+                const closedCount = events.filter(e => e.status === 'closed').length;
+                
+                // 本月已解决的事件
+                const resolvedThisMonth = events.filter(e => {
+                    if (e.status !== 'closed') return false;
+                    if (!e.resolvedTime) return false;
+                    const resolvedDate = new Date(e.resolvedTime);
+                    return resolvedDate.getMonth() === thisMonth && resolvedDate.getFullYear() === thisYear;
+                }).length;
+                
+                // 计算平均处理时间
+                const resolvedEvents = events.filter(e => e.status === 'closed' && e.resolvedTime && e.createdTime);
+                const avgResolutionTime = resolvedEvents.length > 0 
+                    ? resolvedEvents.reduce((sum, e) => {
+                        const created = new Date(e.createdTime);
+                        const resolved = new Date(e.resolvedTime);
+                        return sum + (resolved - created) / (1000 * 60 * 60 * 24); // 转换为天数
+                    }, 0) / resolvedEvents.length
+                    : 0;
+                
+                // 更新显示
+                document.getElementById('pending-events').textContent = pendingCount;
+                document.getElementById('processing-events').textContent = processingCount + investigatingCount + verifyingCount;
+                document.getElementById('resolved-this-month').textContent = resolvedThisMonth;
+                document.getElementById('avg-resolution-time').textContent = avgResolutionTime.toFixed(1) + '天';
+            }
+
+            updateTimeline(events) {
+                // 按创建时间排序，取最近的10个事件
+                const recentEvents = events
+                    .sort((a, b) => new Date(b.createdTime) - new Date(a.createdTime))
+                    .slice(0, 10);
+                
+                const timelineContainer = document.getElementById('recent-events-timeline');
+                timelineContainer.innerHTML = '';
+                
+                if (recentEvents.length === 0) {
+                    timelineContainer.innerHTML = '<p class="text-gray-500 text-center py-8">暂无事件</p>';
+                    return;
+                }
+                
+                recentEvents.forEach(event => {
+                    const timelineItem = document.createElement('div');
+                    timelineItem.className = `timeline-item bg-gray-50 p-4 rounded-lg ${this.getSeverityClass(event.severity)}`;
+                    
+                    const statusBadge = this.getStatusBadge(event.status);
+                    const severityBadge = this.getSeverityBadge(event.severity);
+                    
+                    timelineItem.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <h4 class="font-medium text-gray-900">${event.title}</h4>
+                            <div class="flex space-x-2">
+                                ${statusBadge}
+                                ${severityBadge}
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">${event.description}</p>
+                        <div class="flex justify-between items-center text-xs text-gray-500">
+                            <span>类型: ${this.getEventTypeLabel(event.eventType)}</span>
+                            <span>${this.formatTime(event.createdTime)}</span>
+                        </div>
+                        <div class="mt-2 flex space-x-2">
+                            <button onclick="viewQualityEventDetail('${event.id}')" class="text-blue-600 hover:text-blue-800 text-sm">
+                                查看详情
+                            </button>
+                            <button onclick="editQualityEvent('${event.id}')" class="text-green-600 hover:text-green-800 text-sm">
+                                编辑
+                            </button>
+                        </div>
+                    `;
+                    
+                    timelineContainer.appendChild(timelineItem);
+                });
+            }
+
+            initCharts() {
+                // 初始化趋势图
+                const trendsCtx = document.getElementById('trends-chart').getContext('2d');
+                this.charts.trends = new Chart(trendsCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: '新建事件',
+                            data: [],
+                            borderColor: 'rgb(59, 130, 246)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        }, {
+                            label: '已解决事件',
+                            data: [],
+                            borderColor: 'rgb(34, 197, 94)',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+
+                // 初始化状态分布图
+                const statusCtx = document.getElementById('status-chart').getContext('2d');
+                this.charts.status = new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['待处理', '调查中', '处理中', '验证中', '已关闭'],
+                        datasets: [{
+                            data: [],
+                            backgroundColor: [
+                                'rgb(251, 191, 36)',  // 待处理 - 黄色
+                                'rgb(59, 130, 246)',   // 调查中 - 蓝色
+                                'rgb(168, 85, 247)',   // 处理中 - 紫色
+                                'rgb(99, 102, 241)',   // 验证中 - 靛蓝色
+                                'rgb(34, 197, 94)'     // 已关闭 - 绿色
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            }
+                        }
+                    }
+                });
+
+                // 初始化严重程度分布图
+                const severityCtx = document.getElementById('severity-chart').getContext('2d');
+                this.charts.severity = new Chart(severityCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['低', '中', '高', '紧急'],
+                        datasets: [{
+                            label: '事件数量',
+                            data: [],
+                            backgroundColor: [
+                                'rgba(16, 185, 129, 0.8)',   // 低 - 绿色
+                                'rgba(245, 158, 11, 0.8)',   // 中 - 黄色
+                                'rgba(220, 38, 38, 0.8)',    // 高 - 红色
+                                'rgba(124, 45, 18, 0.8)'     // 紧急 - 深棕色
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+
+                // 初始化事件类型分布图
+                const typeCtx = document.getElementById('type-chart').getContext('2d');
+                this.charts.type = new Chart(typeCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: ['异常结果', '样品问题', '仪器问题', '流程问题', '其他'],
+                        datasets: [{
+                            data: [],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(245, 158, 11, 0.8)',
+                                'rgba(220, 38, 38, 0.8)',
+                                'rgba(99, 102, 241, 0.8)',
+                                'rgba(107, 114, 128, 0.8)'
+                            ]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateCharts() {
+                // 这里可以添加图表数据更新逻辑
+                // 由于我们使用模拟数据，这里只是重新加载数据
+                this.loadDashboardData();
+            }
+
+            getSeverityClass(severity) {
+                return `severity-${severity}`;
+            }
+
+            getStatusBadge(status) {
+                const statusLabels = {
+                    'pending': '待处理',
+                    'investigating': '调查中',
+                    'processing': '处理中',
+                    'verifying': '验证中',
+                    'closed': '已关闭'
+                };
+                
+                return `<span class="status-badge status-${status}">${statusLabels[status]}</span>`;
+            }
+
+            getSeverityBadge(severity) {
+                const severityLabels = {
+                    'low': '低',
+                    'medium': '中',
+                    'high': '高',
+                    'urgent': '紧急'
+                };
+                
+                const severityColors = {
+                    'low': 'bg-green-100 text-green-800',
+                    'medium': 'bg-yellow-100 text-yellow-800',
+                    'high': 'bg-red-100 text-red-800',
+                    'urgent': 'bg-red-200 text-red-900'
+                };
+                
+                return `<span class="px-2 py-1 text-xs rounded-full ${severityColors[severity]}">${severityLabels[severity]}</span>`;
+            }
+
+            getEventTypeLabel(type) {
+                const typeLabels = {
+                    'abnormal_result': '异常结果',
+                    'sample_issue': '样品问题',
+                    'instrument_issue': '仪器问题',
+                    'process_issue': '流程问题',
+                    'other': '其他'
+                };
+                return typeLabels[type] || type;
+            }
+
+            formatTime(timeString) {
+                const date = new Date(timeString);
+                const now = new Date();
+                const diff = now - date;
+                
+                if (diff < 60000) {
+                    return '刚刚';
+                } else if (diff < 3600000) {
+                    return Math.floor(diff / 60000) + '分钟前';
+                } else if (diff < 86400000) {
+                    return Math.floor(diff / 3600000) + '小时前';
+                } else {
+                    return Math.floor(diff / 86400000) + '天前';
+                }
+            }
+
+            updateNotificationBadge(events) {
+                const pendingCount = events.filter(e => e.status === 'pending').length;
+                const badge = document.getElementById('notification-badge');
+                
+                if (pendingCount > 0) {
+                    badge.textContent = pendingCount;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            bindEvents() {
+                document.getElementById('refresh-timeline').addEventListener('click', () => {
+                    this.loadDashboardData();
+                    showNotification('时间线已刷新', 'success');
+                });
+
+                // 通知铃铛点击事件
+                document.getElementById('notification-bell').addEventListener('click', () => {
+                    // 这里可以添加显示通知列表的逻辑
+                    showNotification('通知功能开发中...', 'info');
+                });
+            }
+        }
+
+        // 全局函数
+        function viewQualityEventDetail(eventId) {
+            showNotification(`查看事件详情: ${eventId}`, 'info');
+            // 这里可以添加显示事件详情的逻辑
+        }
+
+        function editQualityEvent(eventId) {
+            showNotification(`编辑事件: ${eventId}`, 'info');
+            // 这里可以添加编辑事件的逻辑
+        }
+
+        function exportQualityEventsData() {
+            showNotification('正在导出质量事件数据...', 'info');
+            // 这里可以添加数据导出的逻辑
+            setTimeout(() => {
+                showNotification('质量事件数据导出成功！', 'success');
+            }, 2000);
+        }
+
+        function showQualityEventsReport() {
+            showNotification('正在生成质量事件报告...', 'info');
+            // 这里可以添加报告生成的逻辑
+            setTimeout(() => {
+                showNotification('质量事件报告生成成功！', 'success');
+            }, 3000);
+        }
+
+        // 页面加载完成后初始化仪表板
+        document.addEventListener('DOMContentLoaded', function() {
+            new QualityEventsDashboard();
+            
+            // 检查是否有未完成的通知系统初始化
+            if (typeof window.initializeNotifications === 'function') {
+                window.initializeNotifications();
+            }
+        });
+    </script>
+</body>
+</html>

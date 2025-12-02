@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIMS系统 - 通知调试工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/antd@5.12.8/dist/reset.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #1890ff;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        .tab.active {
+            color: #1890ff;
+            border-bottom: 2px solid #1890ff;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .button {
+            background-color: #1890ff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 10px;
+        }
+        .button:hover {
+            background-color: #40a9ff;
+        }
+        .button.secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        .button.secondary:hover {
+            background-color: #e6f7ff;
+        }
+        .response-container {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+            border: 1px solid #e8e8e8;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .log-item:last-child {
+            border-bottom: none;
+        }
+        .success {
+            color: #52c41a;
+        }
+        .error {
+            color: #ff4d4f;
+        }
+        .warning {
+            color: #faad14;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e8e8e8;
+        }
+        th {
+            background-color: #fafafa;
+            font-weight: 600;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .badge.unread {
+            background-color: #ff4d4f;
+            color: white;
+        }
+        .badge.read {
+            background-color: #d9d9d9;
+            color: #333;
+        }
+        .badge.email-sent {
+            background-color: #52c41a;
+            color: white;
+        }
+        .badge.email-pending {
+            background-color: #faad14;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LIMS系统 - 通知调试工具</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('view')">查看通知</div>
+            <div class="tab" onclick="switchTab('create')">创建测试通知</div>
+            <div class="tab" onclick="switchTab('resend')">重新发送邮件</div>
+            <div class="tab" onclick="switchTab('test')">测试异常结果通知</div>
+        </div>
+        
+        <!-- 查看通知 -->
+        <div id="view" class="tab-content active">
+            <div class="form-group">
+                <label for="userId">用户ID:</label>
+                <input type="text" id="userId" placeholder="输入用户ID" value="admin">
+            </div>
+            <button class="button" onclick="getUserNotifications()">获取用户通知</button>
+            <button class="button" onclick="getUserUnreadNotifications()">获取未读通知</button>
+            <button class="button secondary" onclick="getAllNotifications()">获取所有通知</button>
+            
+            <div class="response-container">
+                <h3>通知列表:</h3>
+                <table id="notificationTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>用户ID</th>
+                            <th>类型</th>
+                            <th>标题</th>
+                            <th>状态</th>
+                            <th>邮件</th>
+                            <th>时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notificationTableBody">
+                        <!-- 通知数据将在这里显示 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 创建测试通知 -->
+        <div id="create" class="tab-content">
+            <div class="form-group">
+                <label for="testUserId">用户ID:</label>
+                <input type="text" id="testUserId" placeholder="输入用户ID" value="admin">
+            </div>
+            <div class="form-group">
+                <label for="userEmail">用户邮箱:</label>
+                <input type="email" id="userEmail" placeholder="输入用户邮箱" value="admin@example.com">
+            </div>
+            <div class="form-group">
+                <label for="notificationType">通知类型:</label>
+                <select id="notificationType">
+                    <option value="AUDIT_REMINDER">审核提醒</option>
+                    <option value="ABNORMAL_RESULT">异常结果提醒</option>
+                    <option value="SYSTEM_NOTICE">系统通知</option>
+                    <option value="TASK_ASSIGNMENT">任务分配通知</option>
+                    <option value="REPORT_READY">报告生成通知</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="notificationTitle">标题:</label>
+                <input type="text" id="notificationTitle" placeholder="输入通知标题" value="测试通知">
+            </div>
+            <div class="form-group">
+                <label for="notificationContent">内容:</label>
+                <textarea id="notificationContent" placeholder="输入通知内容">这是一条测试通知内容，用于调试通知系统功能。</textarea>
+            </div>
+            <div class="form-group">
+                <label for="relatedId">关联ID:</label>
+                <input type="text" id="relatedId" placeholder="输入关联ID（可选）">
+            </div>
+            <div class="form-group">
+                <label for="relatedType">关联类型:</label>
+                <input type="text" id="relatedType" placeholder="输入关联类型（可选）">
+            </div>
+            <div class="form-group">
+                <input type="checkbox" id="sendEmail" checked>
+                <label for="sendEmail">同时发送邮件</label>
+            </div>
+            <button class="button" onclick="createTestNotification()">创建测试通知</button>
+            
+            <div class="response-container" id="createResponse">
+                <h3>响应结果:</h3>
+                <pre id="createResponseText"></pre>
+            </div>
+        </div>
+        
+        <!-- 重新发送邮件 -->
+        <div id="resend" class="tab-content">
+            <div class="form-group">
+                <label for="resendNotificationId">通知ID:</label>
+                <input type="text" id="resendNotificationId" placeholder="输入要重新发送邮件的通知ID">
+            </div>
+            <button class="button" onclick="resendNotificationEmail()">重新发送邮件</button>
+            
+            <div class="response-container" id="resendResponse">
+                <h3>响应结果:</h3>
+                <pre id="resendResponseText"></pre>
+            </div>
+        </div>
+        
+        <!-- 测试异常结果通知 -->
+        <div id="test" class="tab-content">
+            <p>此功能将创建一个测试用的异常结果，并触发自动审核流程和通知发送。请确保TEST-001测试项目已配置测试标准。</p>
+            <button class="button" onclick="testAbnormalResultNotification()">触发异常结果通知</button>
+            
+            <div class="response-container" id="testResponse">
+                <h3>响应结果:</h3>
+                <pre id="testResponseText"></pre>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // API基础URL
+        const API_BASE_URL = '/api/notifications';
+        
+        // 切换标签页
+        function switchTab(tabId) {
+            // 隐藏所有内容
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            // 移除所有标签的active状态
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            // 显示选中的内容和标签
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`.tab[onclick="switchTab('${tabId}')"]`).classList.add('active');
+        }
+        
+        // 获取用户通知
+        function getUserNotifications() {
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            log('正在获取用户通知...');
+            
+            axios.get(`${API_BASE_URL}/user/${userId}`)
+                .then(response => {
+                    displayNotifications(response.data);
+                    log('获取用户通知成功', 'success');
+                })
+                .catch(error => {
+                    log(`获取用户通知失败: ${error.message}`, 'error');
+                    if (error.response) {
+                        log(`状态码: ${error.response.status}, 响应: ${JSON.stringify(error.response.data)}`, 'error');
+                    }
+                });
+        }
+        
+        // 获取用户未读通知
+        function getUserUnreadNotifications() {
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                alert('请输入用户ID');
+                return;
+            }
+            
+            log('正在获取用户未读通知...');
+            
+            axios.get(`${API_BASE_URL}/user/${userId}/unread`)
+                .then(response => {
+                    displayNotifications(response.data);
+                    log('获取用户未读通知成功', 'success');
+                })
+                .catch(error => {
+                    log(`获取用户未读通知失败: ${error.message}`, 'error');
+                    if (error.response) {
+                        log(`状态码: ${error.response.status}, 响应: ${JSON.stringify(error.response.data)}`, 'error');
+                    }
+                });
+        }
+        
+        // 获取所有通知
+        function getAllNotifications() {
+            log('正在获取所有通知...');
+            
+            axios.get(`${API_BASE_URL}/all`)
+                .then(response => {
+                    displayNotifications(response.data);
+                    log('获取所有通知成功', 'success');
+                })
+                .catch(error => {
+                    log(`获取所有通知失败: ${error.message}`, 'error');
+                    if (error.response) {
+                        log(`状态码: ${error.response.status}, 响应: ${JSON.stringify(error.response.data)}`, 'error');
+                    }
+                });
+        }
+        
+        // 显示通知列表
+        function displayNotifications(notifications) {
+            const tableBody = document.getElementById('notificationTableBody');
+            tableBody.innerHTML = '';
+            
+            if (!notifications || notifications.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8" style="text-align: center;">暂无通知</td></tr>';
+                return;
+            }
+            
+            notifications.forEach(notification => {
+                const row = tableBody.insertRow();
+                
+                row.insertCell(0).textContent = notification.id;
+                row.insertCell(1).textContent = notification.userId;
+                row.insertCell(2).textContent = getNotificationTypeText(notification.notificationType);
+                row.insertCell(3).textContent = notification.title;
+                
+                // 状态单元格
+                const statusCell = row.insertCell(4);
+                const statusBadge = document.createElement('span');
+                statusBadge.className = `badge ${notification.isRead ? 'read' : 'unread'}`;
+                statusBadge.textContent = notification.isRead ? '已读' : '未读';
+                statusCell.appendChild(statusBadge);
+                
+                // 邮件状态单元格
+                const emailCell = row.insertCell(5);
+                const emailBadge = document.createElement('span');
+                emailBadge.className = `badge ${notification.isEmailSent ? 'email-sent' : 'email-pending'}`;
+                emailBadge.textContent = notification.isEmailSent ? '已发送' : '未发送';
+                emailCell.appendChild(emailBadge);
+                
+                // 时间单元格
+                const timeCell = row.insertCell(6);
+                timeCell.textContent = formatDateTime(notification.createdTime);
+                
+                // 操作单元格
+                const actionCell = row.insertCell(7);
+                const markReadBtn = document.createElement('button');
+                markReadBtn.className = 'button';
+                markReadBtn.style.fontSize = '12px';
+                markReadBtn.style.padding = '4px 8px';
+                markReadBtn.style.marginRight = '5px';
+                markReadBtn.textContent = notification.isRead ? '已读' : '标记已读';
+                markReadBtn.disabled = notification.isRead;
+                markReadBtn.onclick = () => markNotificationAsRead(notification.id);
+                
+                const resendEmailBtn = document.createElement('button');
+                resendEmailBtn.className = 'button secondary';
+                resendEmailBtn.style.fontSize = '12px';
+                resendEmailBtn.style.padding = '4px 8px';
+                resendEmailBtn.textContent = '重发邮件';
+                resendEmailBtn.onclick = () => {
+                    document.getElementById('resendNotificationId').value = notification.id;
+                    switchTab('resend');
+                };
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'button secondary';
+                deleteBtn.style.fontSize = '12px';
+                deleteBtn.style.padding = '4px 8px';
+                deleteBtn.textContent = '删除';
+                deleteBtn.onclick = () => deleteNotification(notification.id);
+                
+                actionCell.appendChild(markReadBtn);
+                actionCell.appendChild(resendEmailBtn);
+                actionCell.appendChild(deleteBtn);
+            });
+        }
+        
+        // 标记通知为已读
+        function markNotificationAsRead(notificationId) {
+            log(`正在标记通知 ${notificationId} 为已读...`);
+            
+            axios.put(`${API_BASE_URL}/${notificationId}/read`)
+                .then(() => {
+                    log(`通知 ${notificationId} 标记已读成功`, 'success');
+                    getUserNotifications(); // 刷新列表
+                })
+                .catch(error => {
+                    log(`标记通知为已读失败: ${error.message}`, 'error');
+                });
+        }
+        
+        // 删除通知
+        function deleteNotification(notificationId) {
+            if (!confirm(`确定要删除通知 ${notificationId} 吗？`)) {
+                return;
+            }
+            
+            log(`正在删除通知 ${notificationId}...`);
+            
+            axios.delete(`${API_BASE_URL}/${notificationId}`)
+                .then(() => {
+                    log(`通知 ${notificationId} 删除成功`, 'success');
+                    getUserNotifications(); // 刷新列表
+                })
+                .catch(error => {
+                    log(`删除通知失败: ${error.message}`, 'error');
+                });
+        }
+        
+        // 创建测试通知
+        function createTestNotification() {
+            const userId = document.getElementById('testUserId').value;
+            const userEmail = document.getElementById('userEmail').value;
+            const notificationType = document.getElementById('notificationType').value;
+            const title = document.getElementById('notificationTitle').value;
+            const content = document.getElementById('notificationContent').value;
+            const relatedId = document.getElementById('relatedId').value || null;
+            const relatedType = document.getElementById('relatedType').value || null;
+            const sendEmail = document.getElementById('sendEmail').checked;
+            
+            if (!userId || !title || !content) {
+                alert('请填写必要的字段');
+                return;
+            }
+            
+            const requestData = {
+                userId,
+                userEmail,
+                type: notificationType,
+                title,
+                content,
+                relatedId: relatedId ? parseInt(relatedId) : null,
+                relatedType,
+                sendEmail
+            };
+            
+            log('正在创建测试通知...');
+            document.getElementById('createResponseText').textContent = '发送请求中...';
+            
+            axios.post(`${API_BASE_URL}/test`, requestData)
+                .then(response => {
+                    document.getElementById('createResponseText').textContent = JSON.stringify(response.data, null, 2);
+                    log('测试通知创建成功', 'success');
+                    if (sendEmail) {
+                        log('邮件发送任务已触发，请查看服务器日志', 'warning');
+                    }
+                })
+                .catch(error => {
+                    let errorMessage = `创建测试通知失败: ${error.message}`;
+                    if (error.response) {
+                        errorMessage += `\n状态码: ${error.response.status}\n响应: ${JSON.stringify(error.response.data, null, 2)}`;
+                    }
+                    document.getElementById('createResponseText').textContent = errorMessage;
+                    log(errorMessage, 'error');
+                });
+        }
+        
+        // 重新发送通知邮件
+        function resendNotificationEmail() {
+            const notificationId = document.getElementById('resendNotificationId').value;
+            if (!notificationId) {
+                alert('请输入通知ID');
+                return;
+            }
+            
+            log(`正在重新发送通知 ${notificationId} 的邮件...`);
+            document.getElementById('resendResponseText').textContent = '发送请求中...';
+            
+            axios.post(`${API_BASE_URL}/${notificationId}/resend-email`)
+                .then(response => {
+                    document.getElementById('resendResponseText').textContent = response.data;
+                    log('邮件发送任务已触发', 'success');
+                    log('请查看服务器日志确认发送状态', 'warning');
+                })
+                .catch(error => {
+                    let errorMessage = `重新发送邮件失败: ${error.message}`;
+                    if (error.response) {
+                        errorMessage += `\n状态码: ${error.response.status}\n响应: ${JSON.stringify(error.response.data, null, 2)}`;
+                    }
+                    document.getElementById('resendResponseText').textContent = errorMessage;
+                    log(errorMessage, 'error');
+                });
+        }
+        
+        // 测试异常结果通知
+        function testAbnormalResultNotification() {
+            log('正在触发异常结果通知测试...');
+            document.getElementById('testResponseText').textContent = '发送请求中...';
+            
+            axios.post(`${API_BASE_URL}/test/abnormal-result`)
+                .then(response => {
+                    document.getElementById('testResponseText').textContent = JSON.stringify(response.data, null, 2);
+                    log('异常结果测试请求已发送', 'success');
+                    log('请查看服务器日志确认自动审核和通知发送状态', 'warning');
+                })
+                .catch(error => {
+                    let errorMessage = `测试异常结果通知失败: ${error.message}`;
+                    if (error.response) {
+                        errorMessage += `\n状态码: ${error.response.status}\n响应: ${JSON.stringify(error.response.data, null, 2)}`;
+                    }
+                    document.getElementById('testResponseText').textContent = errorMessage;
+                    log(errorMessage, 'error');
+                });
+        }
+        
+        // 记录日志
+        function log(message, type = 'info') {
+            console.log(`[${new Date().toLocaleTimeString()}] ${message}`);
+            
+            // 在生产环境中可以添加更多的日志显示逻辑
+        }
+        
+        // 格式化日期时间
+        function formatDateTime(dateTimeStr) {
+            if (!dateTimeStr) return '';
+            const date = new Date(dateTimeStr);
+            return date.toLocaleString('zh-CN');
+        }
+        
+        // 获取通知类型文本
+        function getNotificationTypeText(type) {
+            const typeMap = {
+                'AUDIT_REMINDER': '审核提醒',
+                'ABNORMAL_RESULT': '异常结果',
+                'SYSTEM_NOTICE': '系统通知',
+                'TASK_ASSIGNMENT': '任务分配',
+                'REPORT_READY': '报告生成'
+            };
+            return typeMap[type] || type;
+        }
+        
+        // 页面加载时执行
+        window.onload = function() {
+            log('通知调试工具已加载');
+        };
+    </script>
+</body>
+</html>

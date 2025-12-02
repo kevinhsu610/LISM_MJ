@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知系统测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .log { background: #f5f5f5; padding: 10px; margin: 10px 0; border-radius: 3px; font-family: monospace; white-space: pre-wrap; }
+        .error { color: red; }
+        .success { color: green; }
+        .info { color: blue; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        .test-btn { background: #007bff; color: white; border: none; border-radius: 3px; }
+        .test-btn:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <h1>通知系统测试工具</h1>
+    
+    <div class="test-section">
+        <h2>控制台日志</h2>
+        <div id="console-log" class="log"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试操作</h2>
+        <button onclick="testNavigateToNotifications()" class="test-btn">测试导航到通知中心</button>
+        <button onclick="testLoadNotifications()" class="test-btn">测试加载通知数据</button>
+        <button onclick="testRenderNotifications()" class="test-btn">测试渲染通知列表</button>
+        <button onclick="clearLog()" class="test-btn">清空日志</button>
+    </div>
+    
+    <div class="test-section">
+        <h2>测试结果</h2>
+        <div id="test-results" class="log"></div>
+    </div>
+
+    <!-- 引入必要的依赖 -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lodash/lodash.min.js"></script>
+    
+    <script>
+        // 重定向控制台输出到页面
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        const consoleLog = document.getElementById('console-log');
+        const testResults = document.getElementById('test-results');
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}\n`;
+            consoleLog.innerHTML += logEntry;
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+        
+        console.log = function(...args) {
+            originalLog.apply(console, args);
+            addLog(args.join(' '), 'info');
+        };
+        
+        console.error = function(...args) {
+            originalError.apply(console, args);
+            addLog(args.join(' '), 'error');
+        };
+        
+        console.warn = function(...args) {
+            originalWarn.apply(console, args);
+            addLog(args.join(' '), 'warn');
+        };
+        
+        function clearLog() {
+            consoleLog.innerHTML = '';
+            testResults.innerHTML = '';
+        }
+        
+        function addTestResult(message, success) {
+            const timestamp = new Date().toLocaleTimeString();
+            const className = success ? 'success' : 'error';
+            testResults.innerHTML += `<div class="${className}">[${timestamp}] ${message}</div>`;
+        }
+        
+        // 模拟 appState 和 mockData
+        window.appState = {
+            currentSection: 'dashboard-section',
+            notifications: null
+        };
+        
+        window.mockData = {
+            notifications: [
+                {
+                    id: '1',
+                    type: 'SYSTEM_NOTICE',
+                    title: '系统维护通知',
+                    content: '系统将于今晚进行维护',
+                    priority: 'HIGH',
+                    isRead: false,
+                    createdAt: '2024-01-15T10:00:00Z',
+                    relatedUser: 'admin'
+                },
+                {
+                    id: '2',
+                    type: 'TASK_ASSIGNMENT',
+                    title: '新任务分配',
+                    content: '您有一个新的检测任务',
+                    priority: 'MEDIUM',
+                    isRead: true,
+                    createdAt: '2024-01-15T09:00:00Z',
+                    relatedUser: 'user1'
+                }
+            ]
+        };
+        
+        // 模拟必要的函数
+        function showSection(sectionId) {
+            console.log(`显示区域: ${sectionId}`);
+            window.appState.currentSection = sectionId;
+            
+            // 模拟 renderCurrentView
+            if (typeof window.renderCurrentView === 'function') {
+                window.renderCurrentView();
+            } else {
+                console.log('renderCurrentView 函数未定义');
+            }
+        }
+        
+        function navigateToSection(sectionId) {
+            console.log(`导航到区域: ${sectionId}`);
+            showSection(sectionId);
+        }
+        
+        // 测试函数
+        function testNavigateToNotifications() {
+            console.log('=== 开始测试导航到通知中心 ===');
+            try {
+                navigateToSection('notifications-section');
+                addTestResult('导航到通知中心成功', true);
+            } catch (error) {
+                console.error('导航失败:', error);
+                addTestResult('导航到通知中心失败: ' + error.message, false);
+            }
+        }
+        
+        function testLoadNotifications() {
+            console.log('=== 开始测试加载通知数据 ===');
+            try {
+                // 模拟加载通知数据
+                if (window.mockData && window.mockData.notifications) {
+                    window.appState.notifications = window.mockData.notifications;
+                    console.log('通知数据加载成功:', window.appState.notifications);
+                    addTestResult('加载通知数据成功', true);
+                } else {
+                    throw new Error('mockData.notifications 不存在');
+                }
+            } catch (error) {
+                console.error('加载通知数据失败:', error);
+                addTestResult('加载通知数据失败: ' + error.message, false);
+            }
+        }
+        
+        function testRenderNotifications() {
+            console.log('=== 开始测试渲染通知列表 ===');
+            try {
+                const tbody = document.getElementById('notifications-tbody');
+                if (tbody) {
+                    console.log('找到通知列表容器');
+                    
+                    if (window.appState.notifications && window.appState.notifications.length > 0) {
+                        console.log('开始渲染通知列表，数据条数:', window.appState.notifications.length);
+                        
+                        // 清空现有内容
+                        tbody.innerHTML = '';
+                        
+                        // 渲染通知
+                        window.appState.notifications.forEach(notification => {
+                            const row = document.createElement('tr');
+                            row.innerHTML = `
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <input type="checkbox" class="notification-checkbox" data-notification-id="${notification.id}">
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">${notification.type}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${notification.title}</td>
+                                <td class="px-6 py-4">${notification.content}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${new Date(notification.createdAt).toLocaleString()}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">${notification.isRead ? '已读' : '未读'}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <button onclick="markAsRead('${notification.id}')" class="text-blue-600 hover:text-blue-900">标记已读</button>
+                                </td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+                        
+                        console.log('通知列表渲染完成');
+                        addTestResult('渲染通知列表成功', true);
+                    } else {
+                        console.warn('没有通知数据可供渲染');
+                        addTestResult('没有通知数据可供渲染', false);
+                    }
+                } else {
+                    throw new Error('未找到 notifications-tbody 元素');
+                }
+            } catch (error) {
+                console.error('渲染通知列表失败:', error);
+                addTestResult('渲染通知列表失败: ' + error.message, false);
+            }
+        }
+        
+        function markAsRead(notificationId) {
+            console.log('标记通知为已读:', notificationId);
+            const notification = window.appState.notifications.find(n => n.id === notificationId);
+            if (notification) {
+                notification.isRead = true;
+                console.log('通知已标记为已读');
+                testRenderNotifications(); // 重新渲染
+            }
+        }
+        
+        // 页面加载完成后执行测试
+        window.addEventListener('load', function() {
+            console.log('通知系统测试页面已加载');
+            console.log('当前 appState:', window.appState);
+            console.log('当前 mockData:', window.mockData);
+        });
+    </script>
+</body>
+</html>

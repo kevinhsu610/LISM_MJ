@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知系统测试</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto p-6">
+        <h1 class="text-3xl font-bold mb-6 text-center">通知系统测试页面</h1>
+        
+        <!-- 测试控制面板 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">测试控制面板</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button id="test-notification-badge" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                    测试通知徽章
+                </button>
+                <button id="test-new-notification" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+                    添加新通知
+                </button>
+                <button id="test-mark-read" class="bg-yellow-500 text-white px-4 py-2 rounded hover:bg-yellow-600">
+                    标记已读
+                </button>
+                <button id="test-export" class="bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-600">
+                    测试导出
+                </button>
+            </div>
+        </div>
+
+        <!-- 通知徽章显示区域 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">通知徽章状态</h2>
+            <div class="flex items-center space-x-6">
+                <!-- 头部通知铃铛 -->
+                <div class="flex items-center">
+                    <span class="mr-2">头部通知:</span>
+                    <button id="notification-bell" class="relative p-2 text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-bell text-xl"></i>
+                        <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                    </button>
+                </div>
+                
+                <!-- 侧边栏通知 -->
+                <div class="flex items-center">
+                    <span class="mr-2">侧边栏通知:</span>
+                    <div class="relative">
+                        <i class="fas fa-bell text-xl text-gray-600"></i>
+                        <span id="sidebar-notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 通知列表 -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold">通知列表</h2>
+                <div class="flex space-x-2">
+                    <input type="text" id="search-input" placeholder="搜索通知..." class="px-3 py-1 border rounded">
+                    <button id="search-btn" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">
+                        搜索
+                    </button>
+                </div>
+            </div>
+            <div id="notifications-container">
+                <!-- 通知将在这里显示 -->
+            </div>
+        </div>
+
+        <!-- 状态显示 -->
+        <div id="status" class="mt-6 p-4 rounded-lg hidden">
+        </div>
+    </div>
+
+    <script src="js/mockData.js"></script>
+    <script>
+        // 简化的通知系统测试
+        let notifications = [];
+        let unreadCount = 0;
+
+        // 初始化
+        function initTest() {
+            console.log('初始化通知测试...');
+            
+            // 创建一些测试通知
+            notifications = [
+                {
+                    id: 1,
+                    title: '测试通知 1',
+                    content: '这是一个测试通知内容',
+                    type: 'info',
+                    priority: 'high',
+                    isRead: false,
+                    createdAt: new Date().toISOString(),
+                    relatedUser: '测试用户'
+                },
+                {
+                    id: 2,
+                    title: '任务完成通知',
+                    content: '您的任务已完成处理',
+                    type: 'success',
+                    priority: 'medium',
+                    isRead: false,
+                    createdAt: new Date(Date.now() - 3600000).toISOString(),
+                    relatedUser: '系统'
+                },
+                {
+                    id: 3,
+                    title: '警告通知',
+                    content: '系统检测到异常',
+                    type: 'warning',
+                    priority: 'high',
+                    isRead: true,
+                    createdAt: new Date(Date.now() - 7200000).toISOString(),
+                    relatedUser: '监控系统'
+                }
+            ];
+            
+            updateUnreadCount();
+            renderNotifications();
+            bindTestEvents();
+        }
+
+        // 更新未读计数
+        function updateUnreadCount() {
+            unreadCount = notifications.filter(n => !n.isRead).length;
+            
+            const headerBadge = document.getElementById('notification-badge');
+            const sidebarBadge = document.getElementById('sidebar-notification-badge');
+            
+            if (unreadCount > 0) {
+                headerBadge.textContent = unreadCount;
+                headerBadge.classList.remove('hidden');
+                sidebarBadge.textContent = unreadCount;
+                sidebarBadge.classList.remove('hidden');
+            } else {
+                headerBadge.classList.add('hidden');
+                sidebarBadge.classList.add('hidden');
+            }
+            
+            showStatus(`未读通知: ${unreadCount}`, 'info');
+        }
+
+        // 渲染通知列表
+        function renderNotifications() {
+            const container = document.getElementById('notifications-container');
+            container.innerHTML = '';
+            
+            notifications.forEach(notification => {
+                const notificationEl = document.createElement('div');
+                notificationEl.className = `border rounded-lg p-4 mb-3 ${notification.isRead ? 'bg-gray-50' : 'bg-blue-50 border-blue-200'}`;
+                
+                notificationEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="font-semibold ${notification.isRead ? 'text-gray-700' : 'text-blue-900'}">${notification.title}</h3>
+                            <p class="text-sm text-gray-600 mt-1">${notification.content}</p>
+                            <div class="flex items-center mt-2 text-xs text-gray-500">
+                                <span class="mr-2">类型: ${notification.type}</span>
+                                <span class="mr-2">优先级: ${notification.priority}</span>
+                                <span>用户: ${notification.relatedUser}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            ${!notification.isRead ? '<button class="mark-read-btn bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600" data-id="' + notification.id + '">标记已读</button>' : ''}
+                            <button class="delete-btn bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600" data-id="' + notification.id + '">删除</button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(notificationEl);
+            });
+            
+            // 绑定按钮事件
+            document.querySelectorAll('.mark-read-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(e.target.dataset.id);
+                    markAsRead(id);
+                });
+            });
+            
+            document.querySelectorAll('.delete-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(e.target.dataset.id);
+                    deleteNotification(id);
+                });
+            });
+        }
+
+        // 标记为已读
+        function markAsRead(id) {
+            const notification = notifications.find(n => n.id === id);
+            if (notification && !notification.isRead) {
+                notification.isRead = true;
+                updateUnreadCount();
+                renderNotifications();
+                showStatus('通知已标记为已读', 'success');
+            }
+        }
+
+        // 删除通知
+        function deleteNotification(id) {
+            notifications = notifications.filter(n => n.id !== id);
+            updateUnreadCount();
+            renderNotifications();
+            showStatus('通知已删除', 'success');
+        }
+
+        // 搜索通知
+        function searchNotifications(term) {
+            if (!term) {
+                renderNotifications();
+                return;
+            }
+            
+            const filtered = notifications.filter(n => 
+                n.title.toLowerCase().includes(term.toLowerCase()) ||
+                n.content.toLowerCase().includes(term.toLowerCase()) ||
+                n.type.toLowerCase().includes(term.toLowerCase()) ||
+                n.relatedUser.toLowerCase().includes(term.toLowerCase())
+            );
+            
+            const container = document.getElementById('notifications-container');
+            container.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center">没有找到匹配的通知</p>';
+                return;
+            }
+            
+            filtered.forEach(notification => {
+                const notificationEl = document.createElement('div');
+                notificationEl.className = `border rounded-lg p-4 mb-3 ${notification.isRead ? 'bg-gray-50' : 'bg-blue-50 border-blue-200'}`;
+                
+                notificationEl.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="font-semibold ${notification.isRead ? 'text-gray-700' : 'text-blue-900'}">${notification.title}</h3>
+                            <p class="text-sm text-gray-600 mt-1">${notification.content}</p>
+                            <div class="flex items-center mt-2 text-xs text-gray-500">
+                                <span class="mr-2">类型: ${notification.type}</span>
+                                <span class="mr-2">优先级: ${notification.priority}</span>
+                                <span>用户: ${notification.relatedUser}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            ${!notification.isRead ? '<button class="mark-read-btn bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600" data-id="' + notification.id + '">标记已读</button>' : ''}
+                            <button class="delete-btn bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600" data-id="' + notification.id + '">删除</button>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(notificationEl);
+            });
+        }
+
+        // 导出通知
+        function exportNotifications() {
+            if (notifications.length === 0) {
+                showStatus('没有通知可以导出', 'warning');
+                return;
+            }
+            
+            const csvContent = [
+                ['标题', '内容', '类型', '优先级', '状态', '用户', '创建时间'],
+                ...notifications.map(n => [
+                    n.title,
+                    n.content,
+                    n.type,
+                    n.priority,
+                    n.isRead ? '已读' : '未读',
+                    n.relatedUser,
+                    new Date(n.createdAt).toLocaleString('zh-CN')
+                ])
+            ].map(row => row.join(',')).join('\n');
+            
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `通知导出_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            
+            showStatus('通知导出成功', 'success');
+        }
+
+        // 显示状态信息
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.className = `mt-6 p-4 rounded-lg ${
+                type === 'success' ? 'bg-green-100 text-green-800' :
+                type === 'warning' ? 'bg-yellow-100 text-yellow-800' :
+                type === 'error' ? 'bg-red-100 text-red-800' :
+                'bg-blue-100 text-blue-800'
+            }`;
+            statusEl.textContent = message;
+            statusEl.classList.remove('hidden');
+            
+            setTimeout(() => {
+                statusEl.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 绑定测试事件
+        function bindTestEvents() {
+            document.getElementById('test-notification-badge').addEventListener('click', () => {
+                showStatus(`当前未读通知: ${unreadCount}`, 'info');
+            });
+            
+            document.getElementById('test-new-notification').addEventListener('click', () => {
+                const newNotification = {
+                    id: Date.now(),
+                    title: `新通知 ${new Date().toLocaleTimeString()}`,
+                    content: '这是一个新的测试通知',
+                    type: ['info', 'success', 'warning', 'error'][Math.floor(Math.random() * 4)],
+                    priority: ['low', 'medium', 'high'][Math.floor(Math.random() * 3)],
+                    isRead: false,
+                    createdAt: new Date().toISOString(),
+                    relatedUser: '测试系统'
+                };
+                
+                notifications.unshift(newNotification);
+                updateUnreadCount();
+                renderNotifications();
+                showStatus('新通知已添加', 'success');
+            });
+            
+            document.getElementById('test-mark-read').addEventListener('click', () => {
+                const unreadNotifications = notifications.filter(n => !n.isRead);
+                if (unreadNotifications.length > 0) {
+                    unreadNotifications[0].isRead = true;
+                    updateUnreadCount();
+                    renderNotifications();
+                    showStatus('第一个未读通知已标记为已读', 'success');
+                } else {
+                    showStatus('没有未读通知', 'warning');
+                }
+            });
+            
+            document.getElementById('test-export').addEventListener('click', exportNotifications);
+            
+            document.getElementById('search-btn').addEventListener('click', () => {
+                const term = document.getElementById('search-input').value;
+                searchNotifications(term);
+            });
+            
+            document.getElementById('search-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const term = e.target.value;
+                    searchNotifications(term);
+                }
+            });
+            
+            // 通知铃铛点击事件
+            document.getElementById('notification-bell').addEventListener('click', () => {
+                showStatus('通知铃铛被点击', 'info');
+            });
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', initTest);
+    </script>
+</body>
+</html>

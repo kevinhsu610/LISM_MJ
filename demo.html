@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LIMS 通知系统演示</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 标题区域 -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-bell text-blue-600 mr-3"></i>
+                LIMS 通知系统演示
+            </h1>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                体验完整的通知管理功能，包括实时更新、搜索过滤、数据导出等高级特性
+            </p>
+        </div>
+
+        <!-- 功能演示卡片 -->
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+            <!-- 实时通知 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                <div class="text-center">
+                    <div class="bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-bell text-blue-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">实时通知</h3>
+                    <p class="text-gray-600 mb-4">每30秒自动检查新通知，支持桌面提醒</p>
+                    <button onclick="showDemoNotification()" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                        演示实时通知
+                    </button>
+                </div>
+            </div>
+
+            <!-- 智能搜索 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                <div class="text-center">
+                    <div class="bg-green-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-search text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">智能搜索</h3>
+                    <p class="text-gray-600 mb-4">支持按标题、内容、类型、用户多维度搜索</p>
+                    <button onclick="showSearchDemo()" class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                        演示搜索功能
+                    </button>
+                </div>
+            </div>
+
+            <!-- 数据导出 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow">
+                <div class="text-center">
+                    <div class="bg-purple-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-download text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">数据导出</h3>
+                    <p class="text-gray-600 mb-4">一键导出通知数据为CSV格式</p>
+                    <button onclick="showExportDemo()" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors">
+                        演示导出功能
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 交互演示区域 -->
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center">
+                <i class="fas fa-play-circle text-indigo-600 mr-2"></i>
+                交互式演示
+            </h2>
+            
+            <!-- 通知徽章演示 -->
+            <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                <h3 class="text-lg font-medium text-gray-800 mb-4">通知徽章演示</h3>
+                <div class="flex items-center justify-center space-x-8">
+                    <!-- 头部通知样式 -->
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600 mb-2">头部通知样式</p>
+                        <div class="relative inline-block">
+                            <button class="p-3 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors">
+                                <i class="fas fa-bell text-xl text-gray-700"></i>
+                            </button>
+                            <span id="demo-header-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-6 w-6 flex items-center justify-center font-semibold">3</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 侧边栏通知样式 -->
+                    <div class="text-center">
+                        <p class="text-sm text-gray-600 mb-2">侧边栏通知样式</p>
+                        <div class="relative inline-block">
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-bell text-xl text-blue-600"></i>
+                                <span class="ml-2 text-blue-800 font-medium">通知中心</span>
+                            </div>
+                            <span id="demo-sidebar-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">3</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 通知列表演示 -->
+            <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                <h3 class="text-lg font-medium text-gray-800 mb-4">通知列表演示</h3>
+                <div id="demo-notifications" class="space-y-3">
+                    <!-- 通知项将通过JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <!-- 控制按钮 -->
+            <div class="flex flex-wrap justify-center gap-4">
+                <button onclick="addDemoNotification()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-plus mr-2"></i>添加通知
+                </button>
+                <button onclick="markAsReadDemo()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fas fa-check mr-2"></i>标记已读
+                </button>
+                <button onclick="deleteDemoNotification()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors">
+                    <i class="fas fa-trash mr-2"></i>删除通知
+                </button>
+                <button onclick="clearAllDemo()" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors">
+                    <i class="fas fa-broom mr-2"></i>清空所有
+                </button>
+            </div>
+        </div>
+
+        <!-- 功能说明 -->
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-cogs text-blue-600 mr-2"></i>
+                    技术特性
+                </h3>
+                <ul class="space-y-2 text-gray-600">
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>实时更新（30秒间隔）</li>
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>桌面通知支持</li>
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>智能搜索过滤</li>
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>CSV数据导出</li>
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>响应式设计</li>
+                    <li><i class="fas fa-check text-green-500 mr-2"></i>防抖动处理</li>
+                </ul>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-rocket text-green-600 mr-2"></i>
+                    使用方式
+                </h3>
+                <div class="space-y-3 text-gray-600">
+                    <p><strong>主应用：</strong>访问 <code class="bg-gray-100 px-2 py-1 rounded">http://localhost:8000</code></p>
+                    <p><strong>测试页面：</strong>访问 <code class="bg-gray-100 px-2 py-1 rounded">http://localhost:8000/notification-test.html</code></p>
+                    <p><strong>文档说明：</strong>查看 <code class="bg-gray-100 px-2 py-1 rounded">NOTIFICATION_SYSTEM.md</code></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 状态提示 -->
+    <div id="status-toast" class="fixed bottom-4 right-4 transform translate-x-full transition-transform duration-300 z-50">
+        <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg">
+            <div class="flex items-center">
+                <i class="fas fa-check-circle mr-2"></i>
+                <span id="status-text">操作成功</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 演示数据
+        let demoNotifications = [
+            {
+                id: 1,
+                title: "系统更新完成",
+                content: "LIMS系统已成功更新至最新版本",
+                type: "success",
+                priority: "high",
+                isRead: false,
+                createdAt: new Date(Date.now() - 300000).toISOString(),
+                relatedUser: "系统管理员"
+            },
+            {
+                id: 2,
+                title: "新任务分配",
+                content: "您有一个新的样品检测任务待处理",
+                type: "info",
+                priority: "medium",
+                isRead: false,
+                createdAt: new Date(Date.now() - 600000).toISOString(),
+                relatedUser: "任务系统"
+            },
+            {
+                id: 3,
+                title: "设备维护提醒",
+                content: "设备QC-001需要进行定期维护",
+                type: "warning",
+                priority: "high",
+                isRead: true,
+                createdAt: new Date(Date.now() - 900000).toISOString(),
+                relatedUser: "设备管理"
+            }
+        ];
+
+        let demoIdCounter = 4;
+
+        // 初始化演示
+        function initDemo() {
+            updateDemoBadges();
+            renderDemoNotifications();
+        }
+
+        // 更新演示徽章
+        function updateDemoBadges() {
+            const unreadCount = demoNotifications.filter(n => !n.isRead).length;
+            const headerBadge = document.getElementById('demo-header-badge');
+            const sidebarBadge = document.getElementById('demo-sidebar-badge');
+            
+            if (unreadCount > 0) {
+                headerBadge.textContent = unreadCount;
+                headerBadge.classList.remove('hidden');
+                sidebarBadge.textContent = unreadCount;
+                sidebarBadge.classList.remove('hidden');
+            } else {
+                headerBadge.classList.add('hidden');
+                sidebarBadge.classList.add('hidden');
+            }
+        }
+
+        // 渲染演示通知
+        function renderDemoNotifications() {
+            const container = document.getElementById('demo-notifications');
+            container.innerHTML = '';
+            
+            demoNotifications.forEach(notification => {
+                const notificationEl = document.createElement('div');
+                notificationEl.className = `border rounded-lg p-4 ${notification.isRead ? 'bg-gray-50' : 'bg-blue-50 border-blue-200'}`;
+                
+                const typeIcon = {
+                    'info': 'fas fa-info-circle text-blue-500',
+                    'success': 'fas fa-check-circle text-green-500',
+                    'warning': 'fas fa-exclamation-triangle text-yellow-500',
+                    'error': 'fas fa-times-circle text-red-500'
+                }[notification.type];
+                
+                const priorityColor = {
+                    'low': 'text-gray-500',
+                    'medium': 'text-yellow-600',
+                    'high': 'text-red-600'
+                }[notification.priority];
+                
+                notificationEl.innerHTML = `
+                    <div class="flex items-start">
+                        <i class="${typeIcon} mt-1 mr-3"></i>
+                        <div class="flex-1">
+                            <h4 class="font-semibold ${notification.isRead ? 'text-gray-700' : 'text-blue-900'}">${notification.title}</h4>
+                            <p class="text-sm text-gray-600 mt-1">${notification.content}</p>
+                            <div class="flex items-center mt-2 text-xs text-gray-500">
+                                <span class="mr-3">优先级: <span class="${priorityColor}">${notification.priority}</span></span>
+                                <span class="mr-3">用户: ${notification.relatedUser}</span>
+                                <span>${new Date(notification.createdAt).toLocaleString('zh-CN')}</span>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            ${!notification.isRead ? '<span class="inline-block w-3 h-3 bg-blue-500 rounded-full"></span>' : ''}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(notificationEl);
+            });
+        }
+
+        // 显示状态提示
+        function showStatus(message, type = 'success') {
+            const toast = document.getElementById('status-toast');
+            const statusText = document.getElementById('status-text');
+            
+            statusText.textContent = message;
+            
+            const bgColor = type === 'success' ? 'bg-green-500' : 
+                           type === 'warning' ? 'bg-yellow-500' : 
+                           type === 'error' ? 'bg-red-500' : 'bg-blue-500';
+            
+            toast.className = `fixed bottom-4 right-4 transform transition-transform duration-300 z-50 ${bgColor} text-white px-6 py-3 rounded-lg shadow-lg`;
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // 演示功能函数
+        function showDemoNotification() {
+            showStatus('实时通知功能已启用，每30秒自动检查新通知', 'info');
+            
+            // 模拟桌面通知
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('LIMS 通知系统', {
+                    body: '这是一个演示通知',
+                    icon: 'https://picsum.photos/seed/notification/64/64.jpg'
+                });
+            }
+        }
+
+        function showSearchDemo() {
+            showStatus('搜索功能支持按标题、内容、类型、用户多维度搜索', 'info');
+        }
+
+        function showExportDemo() {
+            showStatus('导出功能支持CSV格式，包含完整的通知数据', 'info');
+        }
+
+        function addDemoNotification() {
+            const types = ['info', 'success', 'warning', 'error'];
+            const priorities = ['low', 'medium', 'high'];
+            const users = ['系统管理员', '任务系统', '设备管理', '质量系统'];
+            
+            const newNotification = {
+                id: demoIdCounter++,
+                title: `新通知 ${demoIdCounter - 3}`,
+                content: '这是一个演示通知内容',
+                type: types[Math.floor(Math.random() * types.length)],
+                priority: priorities[Math.floor(Math.random() * priorities.length)],
+                isRead: false,
+                createdAt: new Date().toISOString(),
+                relatedUser: users[Math.floor(Math.random() * users.length)]
+            };
+            
+            demoNotifications.unshift(newNotification);
+            updateDemoBadges();
+            renderDemoNotifications();
+            showStatus('新通知已添加');
+        }
+
+        function markAsReadDemo() {
+            const unreadNotifications = demoNotifications.filter(n => !n.isRead);
+            if (unreadNotifications.length > 0) {
+                unreadNotifications[0].isRead = true;
+                updateDemoBadges();
+                renderDemoNotifications();
+                showStatus('第一个未读通知已标记为已读');
+            } else {
+                showStatus('没有未读通知', 'warning');
+            }
+        }
+
+        function deleteDemoNotification() {
+            if (demoNotifications.length > 0) {
+                demoNotifications.shift();
+                updateDemoBadges();
+                renderDemoNotifications();
+                showStatus('第一个通知已删除');
+            } else {
+                showStatus('没有通知可以删除', 'warning');
+            }
+        }
+
+        function clearAllDemo() {
+            demoNotifications = [];
+            updateDemoBadges();
+            renderDemoNotifications();
+            showStatus('所有通知已清空');
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initDemo();
+            
+            // 请求桌面通知权限
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        });
+    </script>
+</body>
+</html>
